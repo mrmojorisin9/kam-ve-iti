@@ -124,8 +124,9 @@ Detalji u `automation/uvoz/README.md`.
 ## n8n hosting (ADR-020, Korak 5)
 
 Docker Compose setup — n8n self-hosted **lokalno preko Docker Desktopa**
-(Oracle Cloud VM plan napušten zbog blokirane registracije, vidi ADR-020
-dopunu 2026-08-03) — vidi **`automation/deploy/README.md`** za kompletne
+(Oracle Cloud VM plan prvo napušten zbog blokirane registracije, vidi
+ADR-020 dopunu 2026-08-03; račun je kasnije ipak registriran, a selidba na
+server je otvorena stavka u `OTVORENI-ZADACI.md`) — vidi **`automation/deploy/README.md`** za kompletne
 korake (Docker Desktop instalacija, `docker compose up`, uvoz
 `n8n/scraper-workflow.json`, prvi live test). Prihvaćen kompromis: cron
 okida samo dok je računalo upaljeno i Docker Desktop pokrenut.
@@ -143,6 +144,10 @@ okida samo dok je računalo upaljeno i Docker Desktop pokrenut.
   s drugog izvora. Korisnikova odluka: preskočiti, nizak prinos ne
   opravdava održavanje adaptera. Ponovno razmotriti ako se pronađe
   konkretnija stranica (npr. službeni raspored lige/saveza).
+- **sjever.hr/vijesti/dogadanja** i **regionalni.com/kategorija/medimurje/**
+  (2026-12-21) — nisu kalendari; detalji u `IZVORI.md`. **medjimurjepress.net/tag/najave/**
+  (2026-12-21) ne odgovara automatskim klijentima, a `robots.txt` zabranjuje AI
+  crawlere — preskočeno.
 - **medjimurjepress.net/vijesti/najave/** (2026-08-07) — nije kalendar
   događaja unatoč nazivu URL-a. Opći lokalni news portal (Penci
   WordPress tema) — uzorak ~17 naslova bio je kronika (krađe/provale),
@@ -157,18 +162,22 @@ Trenutno nema odgođenih izvora. **evento.sh/ck** je ovdje stajao od
 zahtjeva) — riješeno hvatanjem stvarnog mrežnog zahtjeva i dodan kao
 aktivan izvor 2026-08-11/12 (`adapters/evento.py`, vidi CHANGELOG).
 
-## Aktivni izvori (stanje 2026-10-12)
+## Aktivni izvori (stanje 2026-12-21)
+
+Puni status svih razmatranih izvora (aktivni, odbačeni, blokirani) vodi se u
+**`automation/IZVORI.md`** — ažurirati ga pri svakoj promjeni.
 
 | Izvor | Adapter | Napomena |
 | --- | --- | --- |
 | emedjimurje.net.hr | `adapters/emedjimurje.py` | pilot izvor, "The Events Calendar" (tribe) |
-| mnovine.hr | `adapters/mnovine.py` | tribe, dijeli dio baze s emedjimurje |
+| mnovine.hr | `adapters/mnovine.py` | tribe, dijeli dio baze s emedjimurje; **od 2026-10-12 blokira scraper (403)**; preskaču se sve filmske projekcije (URL `film-…`) |
 | prelog.hr | `adapters/prelog.py` | |
 | evento.sh | `adapters/evento.py` | REST API |
 | eventinfo.com.hr | `adapters/eventinfo.py` | JSON API, u cronu od 2026-09-23 |
+| medjimurski.hr | `adapters/medjimurski.py` | vlastiti HTML (`mn-card`), od 2026-12-21; datum samo tekst, bez paginacije |
 | lokalne `.jsonl` datoteke | `adapters/local_jsonl.py` | `--file`, `--uvoz` / mapa `automation/uvoz/` |
 
-Svih pet web izvora i mapa `uvoz` imaju vlastiti čvor u n8n workflowu
+Svih šest web izvora i mapa `uvoz` imaju vlastiti čvor u n8n workflowu
 (`n8n/scraper-workflow.json`).
 
 ## Dodavanje novog izvora

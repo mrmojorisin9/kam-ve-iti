@@ -40,7 +40,7 @@ pristupe; novi developer treba tražiti sljedeće od njega prije prvog rada:
 | Sustav | Za što | Napomena |
 |---|---|---|
 | **GitHub** | repo `mrmojorisin9/kam-ve-iti` | Naziv repoa je i dalje stari `kam-ve-iti`, namjerno nije preimenovan (ADR-011) — ne dati se zbuniti, to je isti "Kam denes" projekt |
-| **Vercel** | hosting, deploy, env varijable, domena | Projekt spojen izravno na GitHub repo, push na `main` = produkcijski deploy |
+| **Vercel** | hosting, deploy, env varijable, domena | Projekt `kam-ve-iti` spojen izravno na GitHub repo, push na `main` = produkcijski deploy. Drugi, zaseban projekt `izmjera` (`izmjera.kamdenes.hr`) nema Git vezu, deploy ručno CLI-jem (§8) |
 | **Supabase** | baza podataka, auth, storage | Dashboard pristup nužan — vidi §5, migracije se dosad primjenjivale ručno kroz SQL Editor, NE preko CLI-ja |
 | **Domena kamdenes.hr** | registrar: domenar.hr (branding "Kuhada") | DNS je **u potpunosti delegiran na Vercelove nameservere** (`ns1/ns2.vercel-dns.com`) od 2026-08-06. Svaki budući DNS zapis (npr. MX/SPF za e-mail) mora ići u **Vercel → Domains na razini tima** (`vercel.com/kamveiti/~/domains/kamdenes.hr`; stranica *projekta* Settings → Domains NE prikazuje DNS zapise), NE u domenar.hr panel — taj više ne kontrolira živu zonu. Postojeći mail zapisi: Resend (poddomena `send`, `resend._domainkey`) |
 | **Resend** | slanje e-mail obavijesti (nova vanjska prijava događaja) | Domena `kamdenes.hr` verificirana 2026-10-12; ključ (samo slanje) u Vercel env `RESEND_API_KEY` i `.env.local` |
@@ -109,11 +109,12 @@ kam-ve-iti/
 │   ├── types/               `database.ts` NIJE trenutno generiran (vidi §5 napomenu)
 │   └── proxy.ts            Next.js 16 "middleware" — osvježava Supabase session, štiti /admin/*
 ├── supabase/
-│   ├── migrations/         0001–0036, KRONOLOŠKI, primjenjuju se ručno (§5!)
+│   ├── migrations/         0001–0039, KRONOLOŠKI, primjenjuju se ručno (§5!)
 │   └── seed.sql             8→7→6→7 kategorija (finalno 7, ADR-017), 132 lokacije
 └── automation/              Faza 6-7 — scraper pipeline, potpuno odvojen od Next.js appa
-    ├── adapters/            po jedan modul po izvoru (emedjimurje, mnovine, prelog, evento, tribe_events base)
+    ├── adapters/            po jedan modul po izvoru (emedjimurje, mnovine, prelog, evento, eventinfo, medjimurski, local_jsonl, tribe_events base)
     ├── pipeline.py           CLI: fetch → Claude ekstrakcija → dedup → upis
+    ├── IZVORI.md             status svih razmatranih izvora (aktivni/odbačeni/blokirani)
     ├── db.py / dedup.py / extract.py
     ├── server.py             Flask HTTP wrapper (za n8n Docker poziv)
     ├── n8n/scraper-workflow.json   predložak, uvozi se RUČNO u n8n UI (uređivanje ove datoteke NE mijenja već uvezeni workflow)
@@ -222,18 +223,23 @@ vlasnikovom Windows računalu:
 - **Cron unutar n8n-a okida SAMO dok je vlasnikovo računalo upaljeno i
   Docker Desktop pokrenut.** Ako se automatizacija treba učiniti pouzdanijom
   (24/7), sljedeći korak je premještanje istog `docker-compose.yml`/
-  `Dockerfile` na pravi VM (Oracle Cloud je bio prvotni plan, ali
-  registracija blokirana njihovim anti-fraud sustavom — vidi ADR-020,
-  ponovni pokušaj ili druga VM opcija je otvorena stavka)
-- 5 aktivnih web izvora: `emedjimurje.net.hr`, `mnovine.hr`, `prelog.hr`,
-  `evento.sh` (2026-08-11/12, REST API), `eventinfo.com.hr` (2026-09-23,
-  JSON API) + lokalne `.jsonl` datoteke iz mape `automation/uvoz/`
+  `Dockerfile` na pravi VM. Oracle Cloud račun je registriran 2026-10-06
+  (Milano), VM "kamdenes n8n" (A1, Ubuntu 24.04 Minimal) kreiran
+  2026-10-29, ali Free Trial je istekao 2026-11-05 bez dovršene nadogradnje
+  na Pay As You Go, a 2026-12-21 se vlasnik nije mogao prijaviti na račun —
+  trenutno stanje i sljedeći koraci u `OTVORENI-ZADACI.md`
+- 6 aktivnih web izvora: `emedjimurje.net.hr`, `mnovine.hr` (⚠️ od
+  2026-10-12 blokira scraper, 403; filmske projekcije se preskaču),
+  `prelog.hr`, `evento.sh` (2026-08-11/12, REST API), `eventinfo.com.hr`
+  (2026-09-23, JSON API), `medjimurski.hr` (2026-12-21, vlastiti HTML) +
+  lokalne `.jsonl` datoteke iz mape `automation/uvoz/`
   (2026-10-06) — popis u `automation/README.md` ("Aktivni izvori")
 - Svaki novi izvor: pratiti checklistu u `automation/README.md`
   ("Dodavanje novog izvora") PRIJE pisanja adaptera — sprječava trošenje
   Claude API kredita na izvore koji se pokažu neisplativima
-  (`visitmedimurje.com`, `msm.hr`, `medjimurjepress.net` već odbačeni,
-  razlozi dokumentirani)
+  (`visitmedimurje.com`, `msm.hr`, `medjimurjepress.net`, `sjever.hr`,
+  `regionalni.com` već odbačeni/blokirani; **status svih izvora vodi se u
+  `automation/IZVORI.md`**)
 - **Nakon svake izmjene `automation/*.py`**: treba ručni
   `docker compose up -d --build automation` (rebuild) prije nego cron
   koristi novi kod — poznat presedan gdje je izmjena bila u repou tjednima
@@ -259,10 +265,23 @@ Ovo je da novi developer ne "popravlja" namjerne odluke bez pitanja:
 - **`/tjedan` je redirect (308) na `/`** — naslovna sad prikazuje isti
   10-dnevni raspon, `/tjedan` ruta je ukinuta ali stari linkovi/bookmarci
   i dalje rade preko `next.config.ts` redirecta.
-- **4 GSC upozorenja i dalje otvorena** (`performer`/`offers`/`organizer`/
-  `endDate` nedostaju na dijelu događaja) — stvaran nedostatak podataka
-  (cijena ulaznice/izvođač se ne prikupljaju), ne bug. Rješenje zahtijeva
-  nova polja u admin formi, otvorena stavka za buduću sesiju.
+- **GSC upozorenja `performer`/`offers`/`organizer`/`endDate`** — polja
+  (izvođač, cijena ulaznice, organizator, kraj) dodana su 2026-10-12
+  (migracija 0039, admin forma, scraper ih izvlači iz teksta). Upozorenja
+  za događaje bez tih podataka na izvoru i dalje mogu ostati — to je
+  stvaran nedostatak podataka, ne bug.
+- **`izmjera.kamdenes.hr`** je zasebna statična stranica ("Digitalna
+  izmjera", mapa `F:\PYTHON\kam_ve_iti\izmjera`, NIJE u ovom repozitoriju) s
+  vlastitim Vercel projektom `izmjera` (tim `kamveiti`), objavljena 2026-11-06
+  CLI-jem (`npx vercel deploy --prod --yes --scope kamveiti`), bez Git veze.
+  Sigurnosna zaglavlja su u njenom `vercel.json` (`_headers` Vercel ne čita).
+  Njen `robots.txt` je namjerno `Disallow: /` do vlasnikova odobrenja za
+  indeksiranje — ne mijenjati bez pitanja.
+- **mnovine.hr filmovi:** adapter namjerno preskače sve zapise čiji URL
+  počinje s `film-` (kino projekcije; vlasnik ih ne želi). Emedjimurje i
+  ostali izvori nemaju takav filtar — također namjerno.
+- **Pitanje "n8n na Oracleu ili GitHub Actions" je još otvoreno** (vlasnik je
+  29. 10. nazvao Oracle "overkill"); vidi `OTVORENI-ZADACI.md`.
 
 ---
 

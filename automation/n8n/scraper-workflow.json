@@ -116,6 +116,25 @@
         "url": "http://automation:8000/run",
         "sendQuery": true,
         "queryParameters": {
+          "parameters": [{ "name": "source", "value": "medjimurski" }]
+        },
+        "options": {}
+      },
+      "name": "Pokreni scraper (medjimurski)",
+      "type": "n8n-nodes-base.httpRequest",
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "typeVersion": 4.2,
+      "position": [520, 1020]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://automation:8000/run",
+        "sendQuery": true,
+        "queryParameters": {
           "parameters": [{ "name": "source", "value": "uvoz" }]
         },
         "options": {}
@@ -127,7 +146,7 @@
       "maxTries": 2,
       "waitBetweenTries": 5000,
       "typeVersion": 4.2,
-      "position": [520, 1020]
+      "position": [520, 1180]
     }
   ],
   "connections": {
@@ -139,6 +158,7 @@
           { "node": "Pokreni scraper (prelog)", "type": "main", "index": 0 },
           { "node": "Pokreni scraper (evento)", "type": "main", "index": 0 },
           { "node": "Pokreni scraper (eventinfo)", "type": "main", "index": 0 },
+          { "node": "Pokreni scraper (medjimurski)", "type": "main", "index": 0 },
           { "node": "Pokreni scraper (uvoz)", "type": "main", "index": 0 }
         ]
       ]

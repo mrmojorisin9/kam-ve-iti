@@ -869,6 +869,12 @@ drugog kruga popravaka, zaštita bi u praksi lažno zaključala datume kod
 većine postojećih scraped događaja već pri prvom admin spremanju bilo
 kojeg polja.
 
+**Dopuna (2026-12-21) — izvor medjimurski.hr prihvaćen; film-filtar na mnovine; ostali kandidati odbačeni:**
+- **`medjimurski.hr/najave-dogadanja/` prihvaćen** (vlastita tema, `article.mn-card`; datum samo tekst, 15 zapisa bez paginacije; zapisi su članci o programima). Zaseban adapter (`adapters/medjimurski.py`), ne tribe-events. Alternativa (izvor odbaciti jer 3 od 13 zapisa ima neizvjesnu ekstrakciju) odbačena — 5 novih događaja u prvom runu; prompt `extract.py` namjerno nije mijenjan jer utječe na sve izvore.
+- **Status "U tijeku" ostaje u prozoru** (višednevni Advent), za razliku od `TribeEventsListAdapter` koji preskače već započete. Pogrešne godine na izvoru (2028., 2206.) namjerno se ne ispravljaju — izlaze izvan prozora 30 dana.
+- **Filmske projekcije na mnovine.hr** (korisnikova odluka, 2026-11-17 CZK, 2026-12-21 sve) preskaču se u adapteru po prefiksu `film-` u slugu URL-a (35/35 na kolovoškom izvozu, bez lažnih pogodaka). Alternative: filtar po ključnim riječima u naslovu (krhko), Claudeova klasifikacija (trošak po zapisu) — odbačeno. Filtar nije na emedjimurje/ostalim izvorima (korisnik izričito).
+- **Odbačeni/blokirani kandidati:** `sjever.hr` (izvještaji o održanim događajima, nema datuma događaja), `regionalni.com` (opća kategorija vijesti), `medjimurjepress.net` (ne odgovara, `robots.txt` zabranjuje AI crawlere). Status svih izvora: `automation/IZVORI.md`.
+
 ## ADR-021: Automatsko brisanje isteklih događaja — pg_cron u Supabaseu
 
 **Datum:** 2026-08-03

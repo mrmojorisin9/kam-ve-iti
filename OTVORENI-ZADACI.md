@@ -4,7 +4,7 @@
 pojedinih stavki su u `CHANGELOG.md`, `DECISIONS.md` i `HANDOFF.md`.
 Zatvorene stavke se brišu odavde (trag ostaje u CHANGELOG-u).
 
-_Zadnje ažuriranje: 2026-10-23_
+_Zadnje ažuriranje: 2026-12-21_
 
 ## U tijeku
 
@@ -36,7 +36,7 @@ preusmjeravanja). 23 "noindex" su `/pretraga?q=` — namjerno, u redu.
 - [x] Promjena sitemapa na produkciji (commit `0d193fb`, 2026-10-23):
   `https://kamdenes.hr/sitemap.xml` ima 148 URL-ova, sitemap ponovno poslan
   u GSC-u (Status "Uspješno", 148 otkrivenih stranica).
-- [ ] Oko 2026-11-06: novi GSC izvoz i usporedba s 2026-10-23 (očekivanje:
+- [ ] **Zakašnjelo** (bilo planirano oko 2026-11-06): novi GSC izvoz i usporedba s 2026-10-23 (očekivanje:
   "Stranica s preusmjeravanjem" pada prema 0, "Indeksirano" raste prema
   ~150 = broj aktivnih događaja). Za potvrdu uzroka 170: GSC → Indeksiranje
   → Stranice → klik na razlog → primjeri URL-ova (izvoz ih ne sadrži).
@@ -67,7 +67,8 @@ nova i do prije par tjedana zahvaćena kružnim preusmjeravanjem.
   `buildWebSiteJsonLd` u `src/lib/structured-data.ts`, ispis u
   `src/app/(home)/page.tsx`; title "Kam denes (kamdenes.hr) — događanja u
   Međimurskoj županiji"; novi meta description (naslovnica, OG isto).
-- [ ] **Nije još na produkciji** — commit + push (Vercel deploy); zatim u GSC
+- [x] Commitano i pushano (`bda7f88`, 2026-10-23). Preostaje provjeriti da je
+  deploy prošao i da JSON-LD radi; zatim u GSC
   → Pregled URL-a → `https://kamdenes.hr/` → "Zatraži indeksiranje", i
   provjeriti JSON-LD u Rich Results Testu / validator.schema.org.
 - [ ] Ručni koraci (vlasnik): link na `https://kamdenes.hr` u opisu Facebook
@@ -92,11 +93,21 @@ a n8n sučelje dostupno je s bilo kojeg uređaja.
 - [x] Postavke servera odabrane: Ubuntu 24.04, `VM.Standard.A1.Flex`
   (1 OCPU / 6 GB, Always Free), nova VCN s javnim subnetom, generiran SSH
   par ključeva.
-- [ ] **Izrada servera** — 2026-10-06 Oracle javio *„Out of capacity for
-  shape VM.Standard.A1.Flex in AD-1”* (Milano ima samo AD-1). Sljedeće:
-  povremeno ponavljati *Create* i/ili **nadograditi račun na Pay As You Go**
-  (lakše dobije A1 kapacitet i sprječava gašenje neaktivnih besplatnih
-  servera; uz to odmah postaviti **budget alert ~1 €**).
+- [x] Izrada servera: 2026-10-29 VM **"kamdenes n8n"** kreiran
+  (`VM.Standard.A1.Flex`, 1 OCPU / 6 GB, Ubuntu 24.04 **Minimal**) nakon
+  ponovljenih pokušaja i pokrenute nadogradnje na Pay As You Go.
+- [ ] ⚠️ **Račun: Free Trial istekao 2026-11-05** (mail Oraclea). Nadogradnja
+  na Pay As You Go nije dovršena (račun je samo Always Free; resursi izvan
+  Always Free brišu se do **2026-12-04** ako se ne nadogradi). **2026-12-21
+  se vlasnik nije mogao prijaviti na račun** (točna greška nije poznata).
+  Sljedeće: (1) riješiti prijavu (Cloud Account Name — vjerojatno
+  `danijelvinko`, reset lozinke, MFA, Oracle podrška za Free Tier), (2)
+  provjeriti je li VM još *Running* i javnu IP, (3) odlučiti: nadograditi na
+  Pay As You Go (+ budget alert ~1 €; neaktivne Always Free instance Oracle
+  može ugasiti), ostati na Always Free, ili odustati. **Pitanje Oracle vs.
+  GitHub Actions (scraper ima CLI `python -m automation.pipeline --source X`,
+  workflow je samo cron + HTTP pozivi) ili mali plaćeni VPS ostaje otvoreno** —
+  vlasnik je 2026-10-29 Oracle nazvao "overkill".
 - [ ] DNS zapis `n8n.kamdenes.hr` → javna IP servera (u **Vercel**
   dashboardu, ne kod registrara).
 - [ ] Docker postavke za server: Caddy (HTTPS) ispred n8n-a, portovi 80/443.
@@ -115,10 +126,31 @@ a n8n sučelje dostupno je s bilo kojeg uređaja.
 
 ### mnovine.hr blokira scraper (403, Cloudflare)
 Od 2026-10-12 mnovine.hr odbija naš scraper (Cloudflare bot zaštita, i za
-`robots.txt`). Ne zaobilazi se lažiranjem preglednika. Odluka vlasnika:
+`robots.txt`). Ne zaobilazi se lažiranjem preglednika. Adapter usput preskače
+sve filmske projekcije (URL `film-…`, 2026-11-17 CZK, 2026-12-21 sve) — filtar
+nije provjeren na živom izvoru zbog 403. **Odluka vlasnika još čeka:**
 - [ ] isključiti izvor (dio njihovih događaja ionako dolazi i preko
   emedjimurje.net.hr), ili
 - [ ] javiti se mnovine.hr i zamoliti da propuste `KamDenesBot`.
+
+### Scraper — novi izvori
+- [x] 2026-12-21: dodan `medjimurski.hr` (adapter, n8n čvor "Pokreni scraper
+  (medjimurski)", prvi stvarni run: 5 novih / 5 duplikata / 3 neizvjesno).
+  Provjeriti u `/admin/dogadjaji?status=pending_review` jesu li datumi
+  višednevnih programa (Advent) ispravni; ako nisu, prilagoditi adapter/prompt.
+- Preskočeno/odbačeno 2026-12-21: `medjimurjepress.net` (blokira, zabranjuje
+  AI crawlere), `sjever.hr`, `regionalni.com` — razlozi i status svih izvora
+  u `automation/IZVORI.md` (ažurirati pri svakoj promjeni).
+
+### izmjera.kamdenes.hr
+Zasebna statična stranica "Digitalna izmjera" objavljena 2026-11-06 (Vercel
+projekt `izmjera`, mapa `F:\PYTHON\kam_ve_iti\izmjera`, nije u repou).
+- [ ] `robots.txt` je namjerno `Disallow: /` ("do odobrenja naručitelja se ne
+  indeksira") — kad vlasnik odobri, zamijeniti sadržajem
+  `User-agent: *` / `Allow: /` / `Sitemap: https://izmjera.kamdenes.hr/sitemap.xml`
+  i ponovno objaviti. Tada u GSC dodati i svojstvo `izmjera.kamdenes.hr`.
+- Nova verzija: urediti mapu, pa `npx vercel deploy --prod --yes --scope kamveiti`.
+- Opcija: staviti mapu u GitHub repo i povezati s Vercelom (automatski deploy).
 
 ## Poznato, nižeg prioriteta
 
