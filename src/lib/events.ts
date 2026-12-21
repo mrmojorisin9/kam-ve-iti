@@ -745,16 +745,25 @@ export type SitemapEntry = {
  * pa je Google ostavlja u "Otkriveno/Pretraženo – nije indeksirano" i troši
  * crawl na njih umjesto na aktivne događaje (GSC izvoz 2026-10-23). URL i
  * dalje vraća 200 OK, pa već indeksirani arhivirani URL-ovi ne dobivaju 404.
+ *
+ * Dodatni vremenski filter (isti prag kao `archive_expired_events()`, 3 dana
+ * nakon `end_at`, odnosno `start_at` ako kraja nema) štiti sitemap od
+ * zastoja pg_cron posla: 2026-12-21 sitemap je imao 377 događaja jer
+ * arhiviranje nije radilo od 2026-10-10 (325 isteklih, a nearhiviranih).
  */
 export async function getPublishedEventsForSitemap(): Promise<
   SitemapEntry[]
 > {
   const supabase = await createClient();
+  const cutoff = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
   const { data, error } = await supabase
     .from("events")
     .select("slug, updated_at")
     .eq("status", "published")
-    .eq("is_archived", false);
+    .eq("is_archived", false)
+    .or(
+      `end_at.gte.${cutoff},and(end_at.is.null,start_at.gte.${cutoff})`,
+    );
 
   if (error) {
     console.error("getPublishedEventsForSitemap:", error.message);

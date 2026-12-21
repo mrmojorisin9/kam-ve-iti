@@ -36,6 +36,17 @@ preusmjeravanja). 23 "noindex" su `/pretraga?q=` — namjerno, u redu.
 - [x] Promjena sitemapa na produkciji (commit `0d193fb`, 2026-10-23):
   `https://kamdenes.hr/sitemap.xml` ima 148 URL-ova, sitemap ponovno poslan
   u GSC-u (Status "Uspješno", 148 otkrivenih stranica).
+- [ ] ⚠️ **pg_cron `archive-expired-events` ne arhivira od 2026-10-10**
+  (2026-12-21: 325 objavljenih, isteklih >3 dana, a `is_archived = false`;
+  sitemap je imao 377 događaja). Kod sitemapa je zaštićen vremenskim
+  filterom (CHANGELOG 2026-12-21), ali istekle stranice i dalje drže puni
+  sadržaj i osobne podatke (`submitter_*`) umjesto da budu očišćene. Treba u
+  **Uzrok:** `event_popularity_score()` baca "underflow" za događaje iz 2016.
+  (`power(0.5, ~3700)`), što ruši cijeli UPDATE. Popravak je u
+  `supabase/migrations/0040_fix_popularity_score_underflow.sql` — **primijeniti
+  u SQL Editoru**, zatim provjeriti `cron.job_run_details` (jobid 2 i 3) i
+  tek uz odobrenje pokrenuti `select archive_expired_events();` (325 događaja,
+  briše opise/slike/kontakte, nepovratno).
 - [ ] **Zakašnjelo** (bilo planirano oko 2026-11-06): novi GSC izvoz i usporedba s 2026-10-23 (očekivanje:
   "Stranica s preusmjeravanjem" pada prema 0, "Indeksirano" raste prema
   ~150 = broj aktivnih događaja). Za potvrdu uzroka 170: GSC → Indeksiranje
