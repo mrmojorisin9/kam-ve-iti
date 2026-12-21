@@ -2,6 +2,7 @@ from .base import RawEvent, SourceAdapter
 from .emedjimurje import EmedjimurjeAdapter
 from .eventinfo import EventinfoAdapter
 from .evento import EventoAdapter
+from .medjimurski import MedjimurskiAdapter
 from .mnovine import MnovineAdapter
 from .prelog import PrelogAdapter
 
@@ -11,6 +12,7 @@ ADAPTERS: dict[str, type[SourceAdapter]] = {
     PrelogAdapter.source_name: PrelogAdapter,
     EventoAdapter.source_name: EventoAdapter,
     EventinfoAdapter.source_name: EventinfoAdapter,
+    MedjimurskiAdapter.source_name: MedjimurskiAdapter,
 }
 
 __all__ = [
@@ -21,5 +23,6 @@ __all__ = [
     "PrelogAdapter",
     "EventoAdapter",
     "EventinfoAdapter",
+    "MedjimurskiAdapter",
     "ADAPTERS",
 ]
