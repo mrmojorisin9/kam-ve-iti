@@ -36,30 +36,30 @@ preusmjeravanja). 23 "noindex" su `/pretraga?q=` — namjerno, u redu.
 - [x] Promjena sitemapa na produkciji (commit `0d193fb`, 2026-10-23):
   `https://kamdenes.hr/sitemap.xml` ima 148 URL-ova, sitemap ponovno poslan
   u GSC-u (Status "Uspješno", 148 otkrivenih stranica).
-- [ ] ⚠️ **pg_cron `archive-expired-events` ne arhivira od 2026-10-10**
-  (2026-12-21: 325 objavljenih, isteklih >3 dana, a `is_archived = false`;
-  sitemap je imao 377 događaja). Kod sitemapa je zaštićen vremenskim
-  filterom (CHANGELOG 2026-12-21), ali istekle stranice i dalje drže puni
-  sadržaj i osobne podatke (`submitter_*`) umjesto da budu očišćene. Treba u
-  **Uzrok:** `event_popularity_score()` baca "underflow" za događaje iz 2016.
-  (`power(0.5, ~3700)`), što ruši cijeli UPDATE. Popravak je u
-  `supabase/migrations/0040_fix_popularity_score_underflow.sql` — **primijeniti
-  u SQL Editoru**, zatim provjeriti `cron.job_run_details` (jobid 2 i 3) i
-  tek uz odobrenje pokrenuti `select archive_expired_events();` (325 događaja,
-  briše opise/slike/kontakte, nepovratno).
-- [ ] **Zakašnjelo** (bilo planirano oko 2026-11-06): novi GSC izvoz i usporedba s 2026-10-23 (očekivanje:
-  "Stranica s preusmjeravanjem" pada prema 0, "Indeksirano" raste prema
-  ~150 = broj aktivnih događaja). Za potvrdu uzroka 170: GSC → Indeksiranje
-  → Stranice → klik na razlog → primjeri URL-ova (izvoz ih ne sadrži).
+- [x] pg_cron `archive-expired-events` i `refresh-event-stats` nisu radili od
+  2026-10-11 (`underflow` u `event_popularity_score()` za događaje iz 2016.,
+  `power(0.5, ~3700)`). Popravak: migracija
+  `0040_fix_popularity_score_underflow.sql` (primijenjena 2026-12-21), posao 3
+  uspio u 09:15 UTC, ručno `archive_expired_events()` → 537 arhiviranih, 0
+  isteklih nearhiviranih; sitemap 382 → 56 URL-ova. Dodatno vremenski filter
+  u `getPublishedEventsForSitemap()` (commit `dd4af00`). Provjeriti za par
+  dana da jobid 2 prolazi noću (03:00 UTC) —
+  `select status, start_time from cron.job_run_details where jobid = 2 order by start_time desc limit 3;`
+- [x] GSC izvoz 2026-12-21 (podaci do 18. 12.): Indeksirano 484, nije
+  indeksirano 115 (23. 10.: 97 / 304). Preusmjeravanja (55, validacija
+  "Nije uspjelo") su očekivana (www, `/tjedan`); noindex 36 = `/pretraga`;
+  alternativna canonical 5. **Pažnja:** Google je indeksirao i većinu
+  arhiviranih stranica, pa nakon arhiviranja očekivati pad "Indeksirano"
+  (tanke stranice → soft 404 / "Pretraženo – nije indeksirano"); to je
+  prihvatljivo. Idući izvoz za 2–3 tjedna (oko 2027-01-11) i usporedba.
 - [ ] Interni linkovi: samo 43 od 143 aktivna događaja linkana su s naslovne
   (10-dnevni raspon), ostali se otkrivaju samo kroz sitemap. Ideja: stranica
   "Svi nadolazeći događaji" (npr. po mjesecima) linkana s naslovne/podnožja
   — povezano s backlogom "interaktivni kalendar".
-- [ ] Podaci: 4 aktivna događaja imaju krivu godinu u datumu (→ kriv
-  `startDate` u JSON-LD-u): `dan-caroline-reaper`, `handpan-koncert`,
-  `tamburaski-koncert-pod-nazivom-nek-tambura-prica` (2016.) i
-  `vedran-mlikota-u-murskom-srediscu-od-glume-do-vrhova-himalaje` (2031.).
-  Ispraviti u adminu i provjeriti kako scraper parsira godinu.
+- [x] Podaci: 4 događaja s krivom godinom (3× 2016., 1× 2031.) — 2016. su
+  arhivirani 2026-12-21, 2031. ispravio vlasnik u adminu (2026-12-21; u bazi
+  više nema događaja s početkom nakon 2027-06). Preostaje samo pitanje kako
+  scraper parsira godinu (nije istraženo).
 - [ ] Nizak prioritet: `/dogadjaji/<nepostojeci-slug>` vraća 200 + noindex
   umjesto 404 (`src/app/dogadjaji/[slug]/loading.tsx` pošalje 200 prije
   `notFound()`). Google to ne kažnjava, ali obrisani/spojeni duplikati ne
@@ -95,6 +95,10 @@ nova i do prije par tjedana zahvaćena kružnim preusmjeravanjem.
   JSON-LD sa `sameAs` (treba točan URL Facebook stranice i ostalih profila).
 
 ### Scraper (n8n) na Oracle Cloud — rad 24/7 i pristup od bilo kuda
+**⏸ ON HOLD (vlasnik, 2026-12-21):** Oracle se za sada ne rješava; n8n i
+dalje radi lokalno (Docker Desktop mora biti pokrenut). Stavke ispod ostaju
+kao zapis stanja.
+
 Cilj: n8n + `automation` ne ovise o tome je li vlasnikovo računalo upaljeno,
 a n8n sučelje dostupno je s bilo kojeg uređaja.
 
@@ -139,7 +143,9 @@ a n8n sučelje dostupno je s bilo kojeg uređaja.
 Od 2026-10-12 mnovine.hr odbija naš scraper (Cloudflare bot zaštita, i za
 `robots.txt`). Ne zaobilazi se lažiranjem preglednika. Adapter usput preskače
 sve filmske projekcije (URL `film-…`, 2026-11-17 CZK, 2026-12-21 sve) — filtar
-nije provjeren na živom izvoru zbog 403. **Odluka vlasnika još čeka:**
+nije provjeren na živom izvoru zbog 403. _2026-12-21: s `KamDenesBot`
+User-Agentom vraća 200 (bez 403), ali stranica izgleda keširano; vlasnik
+odlučio da dry-run filtra **nije potreban**._ **Odluka vlasnika još čeka:**
 - [ ] isključiti izvor (dio njihovih događaja ionako dolazi i preko
   emedjimurje.net.hr), ili
 - [ ] javiti se mnovine.hr i zamoliti da propuste `KamDenesBot`.
